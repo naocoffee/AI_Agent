@@ -35,14 +35,14 @@
         <div class="roles">
           <h2>この班の係</h2>
           <div class="role-grid">
-            <div class="role human">
-              <div class="role-who">人間</div>
+            <div class="role machine">
+              <div class="role-who">コンピューター（人間役）</div>
               <h3>🙋 依頼者</h3>
               <p class="role-can">ミッションを伝える／質問に答える／承認する／最後に確認する</p>
-              <p class="role-cannot">できない：作業を手伝うこと</p>
+              <p class="role-cannot">できない：作業を手伝うこと／店や場所の資料を見ること（Emmaさんのことは知っている）</p>
             </div>
             <div class="role human">
-              <div class="role-who">人間</div>
+              <div class="role-who">人間（班のみんな）</div>
               <h3>🧠 LLM係（頭脳）</h3>
               <p class="role-can">計画を立てる／指示カードを書く／結果を読んで判断する／依頼者に質問する</p>
               <p class="role-cannot">できない：資料や写真を直接見ること</p>
@@ -66,13 +66,13 @@
               <p class="role-cannot">できない：6枚より多く貼ること（LLM係が要約して整理する）</p>
             </div>
           </div>
-          <p class="rule">ルール：LLM係は<strong>カード</strong>でしか係とやりとりできません。依頼者とだけは<strong>質問カード</strong>で会話できます。</p>
+          <p class="rule">ルール：班のみんなで<strong>LLM係</strong>になります。LLM係は<strong>カード</strong>でしか係とやりとりできません。依頼者とだけは<strong>質問カード</strong>で会話できます。</p>
         </div>
 
         <div class="start-form">
           <label for="groupName">班の名前</label>
           <input id="groupName" type="text" placeholder="例：3班" maxlength="20">
-          <button type="button" class="btn primary big" id="btnStart">🙋 依頼者：LLM係にミッションを渡す（①）</button>
+          <button type="button" class="btn primary big" id="btnStart">🙋 依頼者からミッションを受け取る（①）</button>
         </div>
       </div>
     </section>
@@ -121,7 +121,7 @@
         </div>
 
         <div class="composer card-question" data-pane="question" hidden>
-          <p class="pane-note">依頼者だけに質問できます（例：Emmaさんの好みは？）</p>
+          <p class="pane-note">依頼者（コンピューター）に質問できます。依頼者はEmmaさんのことは知っていますが、店の資料は見ていません。</p>
           <textarea id="questionText" rows="4" placeholder="例：Emmaさんは甘いものが好きですか？"></textarea>
           <div class="composer-foot">
             <span></span>
@@ -143,6 +143,9 @@
           <div id="actMessage" class="act-fields" hidden>
             <textarea id="msgText" rows="3" placeholder="Hi Emma! ..."></textarea>
           </div>
+          <label class="reason">依頼者への説明（なぜこの行動をするのか）
+            <textarea id="actReason" rows="2" placeholder="例：ベジタリアン対応のメニューがあり、学校から近いから"></textarea>
+          </label>
           <div class="composer-foot">
             <span></span>
             <button type="button" class="btn danger" id="btnSendAction">承認をお願いする ▶</button>
@@ -181,6 +184,7 @@
           <h2>🃏 カードのやりとり</h2>
         </div>
         <div class="agents">
+          <div class="agent" id="agentReq"><span class="agent-icon">🙋</span><div><b>依頼者（人間役）</b><small>待機中</small></div></div>
           <div class="agent" id="agentExt"><span class="agent-icon">🔎</span><div><b>外部情報係</b><small>待機中</small></div></div>
           <div class="agent" id="agentMm"><span class="agent-icon">👁</span><div><b>マルチモーダル係</b><small>待機中</small></div></div>
         </div>
