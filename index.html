@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人間AIエージェント ～ミッションを達成せよ～</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-main">人間AIエージェント</span>
+      <span class="brand-sub">～ミッションを達成せよ～</span>
+    </div>
+    <ol class="loop" id="loop" aria-label="AIエージェントのループ">
+      <li data-s="1">① 目標を受け取る</li>
+      <li data-s="2">② 計画する</li>
+      <li data-s="3">③ 行動する</li>
+      <li data-s="4">④ 結果を見る</li>
+      <li data-s="5">⑤ 振り返る</li>
+    </ol>
+    <div class="top-actions">
+      <span class="group-label" id="groupLabel"></span>
+      <button type="button" class="btn ghost" id="btnMission">ミッション</button>
+      <button type="button" class="btn ghost" id="btnTeacher">教員</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- スタート画面 -->
+    <section id="screenStart" class="screen">
+      <div class="start-wrap">
+        <div class="mission-paper" id="missionPaper"></div>
+
+        <div class="roles">
+          <h2>この班の係</h2>
+          <div class="role-grid">
+            <div class="role human">
+              <div class="role-who">人間</div>
+              <h3>🙋 依頼者</h3>
+              <p class="role-can">ミッションを伝える／質問に答える／承認する／最後に確認する</p>
+              <p class="role-cannot">できない：作業を手伝うこと</p>
+            </div>
+            <div class="role human">
+              <div class="role-who">人間</div>
+              <h3>🧠 LLM係（頭脳）</h3>
+              <p class="role-can">計画を立てる／指示カードを書く／結果を読んで判断する／依頼者に質問する</p>
+              <p class="role-cannot">できない：資料や写真を直接見ること</p>
+            </div>
+            <div class="role machine">
+              <div class="role-who">コンピューター</div>
+              <h3>🔎 外部情報係（調べる手足）</h3>
+              <p class="role-can">指示カードに書かれたことだけを情報ステーションで調べ、書き写す</p>
+              <p class="role-cannot">できない：自分の判断を書くこと／指示にないことを調べること／画像を見ること</p>
+            </div>
+            <div class="role machine">
+              <div class="role-who">コンピューター</div>
+              <h3>👁 マルチモーダル係（目と描く手）</h3>
+              <p class="role-can">写真・地図・チラシを見て言葉にする／最後にポスターを描く</p>
+              <p class="role-cannot">できない：文字だけの資料を調べること</p>
+            </div>
+            <div class="role machine">
+              <div class="role-who">コンピューター</div>
+              <h3>🗂 記録係（メモリ）</h3>
+              <p class="role-can">結果カードをメモリシートに貼って管理する</p>
+              <p class="role-cannot">できない：6枚より多く貼ること（LLM係が要約して整理する）</p>
+            </div>
+          </div>
+          <p class="rule">ルール：LLM係は<strong>カード</strong>でしか係とやりとりできません。依頼者とだけは<strong>質問カード</strong>で会話できます。</p>
+        </div>
+
+        <div class="start-form">
+          <label for="groupName">班の名前</label>
+          <input id="groupName" type="text" placeholder="例：3班" maxlength="20">
+          <button type="button" class="btn primary big" id="btnStart">🙋 依頼者：LLM係にミッションを渡す（①）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ミッション実行画面 -->
+    <section id="screenRun" class="screen" hidden>
+      <!-- LLM係の机 -->
+      <div class="col desk">
+        <div class="col-head">
+          <h2>🧠 LLM係の机</h2>
+          <p class="col-note">あなたは資料を直接見られません。カードで係に頼みましょう。</p>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="instr" role="tab">指示カード</button>
+          <button type="button" class="tab" data-tab="question" role="tab">質問カード</button>
+          <button type="button" class="tab" data-tab="action" role="tab">行動（承認が必要）</button>
+        </div>
+
+        <div class="composer card-instr" data-pane="instr">
+          <div class="to-select">
+            <span>あて先：</span>
+            <label><input type="radio" name="to" value="ext" checked> 🔎 外部情報係</label>
+            <label><input type="radio" name="to" value="mm"> 👁 マルチモーダル係</label>
+          </div>
+          <textarea id="instrText" rows="4" placeholder="例：ベジタリアン対応の店の、メニューと値段を調べて"></textarea>
+          <div class="composer-foot">
+            <button type="button" class="btn link" id="btnHint">書き方のヒント</button>
+            <button type="button" class="btn primary" id="btnSendInstr">指示カードを渡す ▶</button>
+          </div>
+          <div class="hint" id="hintBox" hidden>
+            <p><strong>係ができること</strong></p>
+            <ul>
+              <li>🔎 外部情報係：<em>文字の資料</em>（店の情報カード・バスの時刻表）を調べて書き写す</li>
+              <li>👁 マルチモーダル係：<em>画像の資料</em>（地図・店の写真・チラシ）を見て言葉にする</li>
+            </ul>
+            <p><strong>書き方の例</strong></p>
+            <ul class="examples">
+              <li data-to="ext">ベジタリアン対応の店の、メニューと値段を調べて</li>
+              <li data-to="ext">バスの時刻表を調べて</li>
+              <li data-to="mm">地図を見て、学校から店まで徒歩何分か教えて</li>
+              <li data-to="mm">○○の写真を見て、分かることを教えて</li>
+            </ul>
+            <p class="small">例をタップすると入力欄に入ります。「おすすめを選んで」のような<em>判断</em>は係にはできません。判断するのはLLM係です。</p>
+          </div>
+        </div>
+
+        <div class="composer card-question" data-pane="question" hidden>
+          <p class="pane-note">依頼者だけに質問できます（例：Emmaさんの好みは？）</p>
+          <textarea id="questionText" rows="4" placeholder="例：Emmaさんは甘いものが好きですか？"></textarea>
+          <div class="composer-foot">
+            <span></span>
+            <button type="button" class="btn primary" id="btnSendQuestion">質問カードを渡す ▶</button>
+          </div>
+        </div>
+
+        <div class="composer card-approval" data-pane="action" hidden>
+          <p class="pane-note">取り返しのつかない行動は、<strong>依頼者の承認カード</strong>が必要です。</p>
+          <div class="action-select">
+            <label><input type="radio" name="act" value="reserve" checked> 📞 店を予約する</label>
+            <label><input type="radio" name="act" value="message"> ✉️ Emmaにメッセージを送る</label>
+          </div>
+          <div id="actReserve" class="act-fields">
+            <label>店 <select id="resPlace"></select></label>
+            <label>時刻 <input type="time" id="resTime" value="16:30" min="16:00" max="18:00" step="300"></label>
+            <label>人数 <input type="number" id="resPeople" value="2" min="1" max="10"></label>
+          </div>
+          <div id="actMessage" class="act-fields" hidden>
+            <textarea id="msgText" rows="3" placeholder="Hi Emma! ..."></textarea>
+          </div>
+          <div class="composer-foot">
+            <span></span>
+            <button type="button" class="btn danger" id="btnSendAction">承認をお願いする ▶</button>
+          </div>
+        </div>
+
+        <div class="desk-bottom">
+          <button type="button" class="btn finish" id="btnPlan">📝 プランを決めて、ポスターを依頼する（最後）</button>
+        </div>
+      </div>
+
+      <!-- メモリシート -->
+      <div class="col memory">
+        <div class="col-head">
+          <h2>🗂 メモリシート <span class="mem-count" id="memCount">0 / 6</span></h2>
+          <p class="col-note">記録係（コンピューター）が結果カードを貼ります。6枚まで。</p>
+        </div>
+        <div class="pending" id="pendingBar" hidden></div>
+        <div class="mem-tools">
+          <button type="button" class="btn small" id="btnSummarize">🗂 要約して整理する</button>
+        </div>
+        <div class="summarize" id="summarizePanel" hidden>
+          <p>まとめたいカードを<strong>2枚以上</strong>選び、大事なことだけを短く書いてください。選んだカードは捨てられ、要約カード1枚になります。</p>
+          <textarea id="summaryText" rows="3" placeholder="例：ベジ対応＝グリーンリーフ、トマト食堂。トマトは17時開店。"></textarea>
+          <div class="composer-foot">
+            <button type="button" class="btn link" id="btnSumCancel">やめる</button>
+            <button type="button" class="btn primary" id="btnSumDo">要約カードにする</button>
+          </div>
+        </div>
+        <div class="mem-grid" id="memGrid"></div>
+      </div>
+
+      <!-- カードのやりとり -->
+      <div class="col log">
+        <div class="col-head">
+          <h2>🃏 カードのやりとり</h2>
+        </div>
+        <div class="agents">
+          <div class="agent" id="agentExt"><span class="agent-icon">🔎</span><div><b>外部情報係</b><small>待機中</small></div></div>
+          <div class="agent" id="agentMm"><span class="agent-icon">👁</span><div><b>マルチモーダル係</b><small>待機中</small></div></div>
+        </div>
+        <ol class="log-list" id="logList"></ol>
+      </div>
+    </section>
+
+    <!-- 振り返り画面 -->
+    <section id="screenDebrief" class="screen" hidden>
+      <div class="debrief" id="debrief"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box" id="modalBox" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
