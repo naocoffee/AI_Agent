@@ -550,7 +550,7 @@
       <div class="actions">
         <button type="button" class="btn" id="plCancel">もどる</button>
         <button type="button" class="btn primary" id="plGo">👁 マルチモーダル係にポスターを描いてもらう</button>
-      </div>`, true);
+      </div>`, true, 'plan');
 
     const readPlan = () => ({
       title: $('#plTitle').value.trim(),
@@ -587,7 +587,7 @@
       S.plan = pl;
       addLog('plan', 'LLM係', 'マルチモーダル係', `ポスターの依頼：${pl.title}\n${pl.stops.map((s) => `${s.start}〜${s.end} ${P(s.placeId).name}（${yen(s.cost)}）`).join('\n')}`);
       save(); render();
-      openModal(`<div class="handover"><div class="big-icon">👁🖌</div><h2>マルチモーダル係がポスターを描いています…</h2></div>`);
+      openModal(`<div class="handover"><div class="big-icon">👁🖌</div><h2>マルチモーダル係がポスターを描いています…</h2></div>`, false, 'busy');
       busy.mm = true; renderAgents();
       setTimeout(() => { busy.mm = false; renderAgents(); showPoster(); }, 1800);
     };
@@ -622,7 +622,7 @@
       <div class="actions">
         <button type="button" class="btn" id="psBack">プランを直す</button>
         <button type="button" class="btn primary" id="psCheck">🙋 依頼者に最終確認をお願いする ▶</button>
-      </div>`, true);
+      </div>`, true, 'poster');
     $('#psBack').onclick = openPlan;
     $('#psCheck').onclick = finalCheck;
   }
@@ -883,14 +883,34 @@
   }
 
   // ===== モーダル・トースト =====
-  function openModal(html, wide = false) {
+  let modalKind = '';
+  function openModal(html, wide = false, kind = '') {
+    modalKind = kind;
     const box = $('#modalBox');
     box.className = 'modal-box' + (wide ? ' wide' : '');
     box.innerHTML = html;
     $('#modal').hidden = false;
     $('#modal').scrollTop = 0;
+    renderBack();
   }
-  function closeModal() { $('#modal').hidden = true; $('#modalBox').innerHTML = ''; }
+  function closeModal() { $('#modal').hidden = true; $('#modalBox').innerHTML = ''; modalKind = ''; renderBack(); }
+
+  // 「前の画面」ボタン
+  function goBack() {
+    if (!$('#modal').hidden) {
+      if (modalKind === 'busy') return;          // ポスターを描いている途中
+      if (modalKind === 'poster') { openPlan(); return; }
+      if (modalKind === 'plan') { $('#plCancel').click(); return; }   // 入力を保存して閉じる
+      closeModal(); return;
+    }
+    if (S.phase === 'debrief') S.phase = 'run';
+    else if (S.phase === 'run') S.phase = 'start';
+    save(); render(); window.scrollTo(0, 0);
+  }
+  function renderBack() {
+    const b = $('#btnBack');
+    if (b) b.hidden = S.phase === 'start' && $('#modal').hidden;
+  }
   let toastTimer = null;
   function toast(msg) {
     const el = $('#toast');
@@ -979,12 +999,14 @@
 
   function render() {
     renderLoop();
+    renderBack();
     $('#screenStart').hidden = S.phase !== 'start';
     $('#screenRun').hidden = S.phase !== 'run';
     $('#screenDebrief').hidden = S.phase !== 'debrief';
     if (S.phase === 'start') {
       $('#missionPaper').innerHTML = missionHTML();
       $('#groupName').value = S.group || '';
+      $('#btnStart').textContent = S.log.length ? '▶ ミッションの続きにもどる' : '🙋 依頼者からミッションを受け取る（①）';
     } else if (S.phase === 'run') {
       renderDesk(); renderMemory(); renderLog(); renderAgents();
     } else if (S.phase === 'debrief') {
@@ -997,6 +1019,7 @@
     $('#btnStart').onclick = () => {
       S.group = $('#groupName').value.trim();
       S.phase = 'run';
+      if (S.log.length) { save(); render(); return; }   // 続きから
       addLog('mission', '依頼者', 'LLM係', `${MISSION.title}\n${MISSION.body}\n条件：${MISSION.conds.join('／')}`);
       setStage(2);
       save(); render();
@@ -1007,6 +1030,7 @@
       $('#mClose').onclick = closeModal;
     };
     $('#btnTeacher').onclick = openTeacher;
+    $('#btnBack').onclick = goBack;
 
     $$('.tab').forEach((tb) => {
       tb.onclick = () => {
